@@ -1140,6 +1140,58 @@ database:
   # Extra volumes to add to the MSSQL pod
   extraVolumes: []
 
+#
+# Configure the bundled RabbitMQ message broker.  See the chart README for details.
+#
+rabbitmq:
+  # Deploy RabbitMQ and connect every Bitwarden component to it?
+  enabled: false
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  image:
+    repository: rabbitmq
+    tag: 4.2.9-alpine
+  credentials:
+    # Name of an existing Secret with the broker credentials.  Generated when empty.
+    existingSecret: ""
+    usernameKey: username
+    passwordKey: password
+  # The container is limited to the resources below.  Adjust for your environment.
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "1Gi"
+  # Startup probe timing.  The startup budget is periodSeconds * failureThreshold.
+  startupProbe:
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 60
+  terminationGracePeriodSeconds: 60
+  volume:
+    # Use an existing PVC by specifying the name.
+    existingClaim: ""
+    accessMode: ReadWriteOnce
+    # Override the storageClass specified in sharedStorageClassName
+    storageClass: ""
+    size: 1Gi
+    labels: {}
+    annotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+
 # You can specify raw Kubernetes manifests that will be applied before or after the base Helm install.
 # Please see the chart README in GitHub for more information and examples.
 rawManifests:

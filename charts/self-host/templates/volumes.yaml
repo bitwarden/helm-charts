@@ -229,3 +229,34 @@ spec:
 {{- end }}
 
 {{- end }}
+
+{{- if and .Values.rabbitmq.enabled (not .Values.rabbitmq.volume.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: {{ template "bitwarden.rabbitmqData" . }}
+  labels:
+    app.kubernetes.io/component: rabbitmq-data
+{{ include "bitwarden.labels" . | indent 4 }}
+{{- with .Values.rabbitmq.volume.labels }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+  annotations:
+{{- include "bitwarden.annotations" . | indent 4 }}
+{{- with .Values.rabbitmq.volume.annotations }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+spec:
+  accessModes:
+    - {{ .Values.rabbitmq.volume.accessMode }}
+  {{- if .Values.rabbitmq.volume.storageClass }}
+  storageClassName: {{ .Values.rabbitmq.volume.storageClass }}
+  {{- else }}
+  storageClassName: {{ .Values.sharedStorageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.rabbitmq.volume.size }}
+{{- end }}

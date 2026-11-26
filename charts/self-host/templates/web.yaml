@@ -85,6 +85,12 @@ spec:
       securityContext:
 {{ toYaml .Values.component.web.podSecurityContext | indent 8 }}
     {{- end }}
+    {{- if .Values.rabbitmq.enabled }}
+      initContainers:
+    {{- end }}
+    {{- if .Values.rabbitmq.enabled }}
+    {{- include "bitwarden.rabbitmqWaitInitContainer" (dict "root" . "securityContext" .Values.component.web.securityContext) | nindent 6 }}
+    {{- end }}
       containers:
       - name: {{ template "bitwarden.web" . }}
         image: "{{ .Values.component.web.image.repository }}:{{ .Values.component.web.image.tag | default .Values.general.webVersionOverride | default (include "bitwarden.webVersionDefault" nil) }}"
@@ -105,6 +111,9 @@ spec:
         env:
           - name: ASPNETCORE_URLS
             value: http://+:5000
+        {{- if .Values.rabbitmq.enabled }}
+        {{- include "bitwarden.rabbitmqEnv" . | nindent 10 }}
+        {{- end }}
         {{- with .Values.component.web.extraEnv }}
 {{ toYaml . | indent 10 }}
         {{- end }}

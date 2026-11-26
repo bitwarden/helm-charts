@@ -1,0 +1,149 @@
+{{- if .Values.rabbitmq.enabled }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ template "bitwarden.rabbitmq" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ template "bitwarden.rabbitmq" . }}
+    app.kubernetes.io/component: rabbitmq
+{{ include "bitwarden.labels" . | indent 4 }}
+{{- with .Values.rabbitmq.labels }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+  annotations:
+{{- include "bitwarden.annotations" . | indent 4 }}
+{{- with .Values.rabbitmq.annotations }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+spec:
+  serviceName: {{ template "bitwarden.rabbitmq" . }}
+  # A single node. The node name, and so the data directory, follows the pod name,
+  # which a StatefulSet keeps stable across restarts.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ template "bitwarden.rabbitmq" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ template "bitwarden.rabbitmq" . }}
+        app.kubernetes.io/component: rabbitmq
+{{ include "bitwarden.labels" . | indent 8 }}
+{{- with .Values.rabbitmq.labels }}
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.rabbitmq.podLabels }}
+{{ toYaml . | indent 8 }}
+{{- end }}
+      annotations:
+{{ include "bitwarden.annotations" . | indent 8 }}
+{{- with .Values.rabbitmq.podAnnotations }}
+{{ toYaml . | indent 8 }}
+{{- end }}
+    spec:
+    {{- with .Values.general.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.general.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.general.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.general.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.general.dnsPolicy }}
+      dnsPolicy: {{ . }}
+    {{- end }}
+    {{- with .Values.general.dnsConfig }}
+      dnsConfig:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.rabbitmq.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.rabbitmq.terminationGracePeriodSeconds }}
+      containers:
+        - name: rabbitmq
+          image: "{{ .Values.rabbitmq.image.repository }}:{{ .Values.rabbitmq.image.tag }}"
+          env:
+            # Applied on first boot only, when the data volume is empty. Changing the
+            # password afterwards needs `rabbitmqctl change_password` as well; see the README.
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "bitwarden.rabbitmqSecretName" . }}
+                  key: {{ .Values.rabbitmq.credentials.usernameKey | quote }}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "bitwarden.rabbitmqSecretName" . }}
+                  key: {{ .Values.rabbitmq.credentials.passwordKey | quote }}
+          ports:
+            - name: amqp
+              containerPort: 5672
+          startupProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: {{ .Values.rabbitmq.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.rabbitmq.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.rabbitmq.startupProbe.failureThreshold }}
+          readinessProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 3
+          {{- with .Values.rabbitmq.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.rabbitmq.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: rabbitmq-data
+              mountPath: /var/lib/rabbitmq
+      volumes:
+        - name: rabbitmq-data
+          persistentVolumeClaim:
+            claimName: {{ default (include "bitwarden.rabbitmqData" .) .Values.rabbitmq.volume.existingClaim }}
+
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: {{ template "bitwarden.rabbitmq" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/component: rabbitmq
+{{ include "bitwarden.labels" . | indent 4 }}
+{{- with .Values.rabbitmq.labels }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+spec:
+  # Cluster-internal only. AMQP is plaintext; the server has no TLS or port setting yet.
+  type: ClusterIP
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+  selector:
+    app: {{ template "bitwarden.rabbitmq" . }}
+{{- end }}

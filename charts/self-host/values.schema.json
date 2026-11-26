@@ -3918,6 +3918,254 @@
       "title": "nameOverride",
       "type": "string"
     },
+    "rabbitmq": {
+      "description": "\nConfigure the bundled RabbitMQ message broker.  See the chart README for details.\n",
+      "properties": {
+        "annotations": {
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "credentials": {
+          "properties": {
+            "existingSecret": {
+              "default": "",
+              "description": "Name of an existing Secret with the broker credentials.  Generated when empty.",
+              "title": "existingSecret",
+              "type": "string"
+            },
+            "passwordKey": {
+              "default": "password",
+              "title": "passwordKey",
+              "type": "string"
+            },
+            "usernameKey": {
+              "default": "username",
+              "title": "usernameKey",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "credentials",
+          "type": "object"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Deploy RabbitMQ and connect every Bitwarden component to it?",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "image": {
+          "properties": {
+            "repository": {
+              "default": "rabbitmq",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "default": "4.2.9-alpine",
+              "title": "tag",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "image",
+          "type": "object"
+        },
+        "labels": {
+          "required": [],
+          "title": "labels",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "properties": {
+            "fsGroup": {
+              "default": 999,
+              "title": "fsGroup",
+              "type": "integer"
+            },
+            "runAsGroup": {
+              "default": 999,
+              "title": "runAsGroup",
+              "type": "integer"
+            },
+            "runAsNonRoot": {
+              "default": true,
+              "title": "runAsNonRoot",
+              "type": "boolean"
+            },
+            "runAsUser": {
+              "default": 999,
+              "title": "runAsUser",
+              "type": "integer"
+            },
+            "seccompProfile": {
+              "properties": {
+                "type": {
+                  "default": "RuntimeDefault",
+                  "title": "type",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "seccompProfile",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "podSecurityContext",
+          "type": "object"
+        },
+        "resources": {
+          "description": "The container is limited to the resources below.  Adjust for your environment.",
+          "properties": {
+            "limits": {
+              "properties": {
+                "memory": {
+                  "default": "1Gi",
+                  "title": "memory",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "limits",
+              "type": "object"
+            },
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "100m",
+                  "title": "cpu",
+                  "type": "string"
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "title": "memory",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "requests",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        },
+        "securityContext": {
+          "properties": {
+            "allowPrivilegeEscalation": {
+              "default": false,
+              "title": "allowPrivilegeEscalation",
+              "type": "boolean"
+            },
+            "capabilities": {
+              "properties": {
+                "drop": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "required": []
+                  },
+                  "title": "drop",
+                  "type": "array"
+                }
+              },
+              "required": [],
+              "title": "capabilities",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "securityContext",
+          "type": "object"
+        },
+        "startupProbe": {
+          "description": "Startup probe timing.  The startup budget is periodSeconds * failureThreshold.",
+          "properties": {
+            "failureThreshold": {
+              "default": 60,
+              "title": "failureThreshold",
+              "type": "integer"
+            },
+            "periodSeconds": {
+              "default": 5,
+              "title": "periodSeconds",
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "default": 3,
+              "title": "timeoutSeconds",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "startupProbe",
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 60,
+          "title": "terminationGracePeriodSeconds",
+          "type": "integer"
+        },
+        "volume": {
+          "properties": {
+            "accessMode": {
+              "default": "ReadWriteOnce",
+              "title": "accessMode",
+              "type": "string"
+            },
+            "annotations": {
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "existingClaim": {
+              "default": "",
+              "description": "Use an existing PVC by specifying the name.",
+              "title": "existingClaim",
+              "type": "string"
+            },
+            "labels": {
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "size": {
+              "default": "1Gi",
+              "title": "size",
+              "type": "string"
+            },
+            "storageClass": {
+              "default": "",
+              "description": "Override the storageClass specified in sharedStorageClassName",
+              "title": "storageClass",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "volume",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "rabbitmq",
+      "type": "object"
+    },
     "rawManifests": {
       "description": "You can specify raw Kubernetes manifests that will be applied before or after the base Helm install.\nPlease see the chart README in GitHub for more information and examples.",
       "properties": {

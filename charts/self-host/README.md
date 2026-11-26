@@ -211,6 +211,39 @@ The chart will fail render with a clear error if any of these is set above `1` w
 
 `notifications` is not yet covered by this scaling support — its SignalR backplane requires a separate Redis env var that will be wired in a follow-up. Other components (`web`, `icons`, `attachments`, `mssql`) remain single-replica via this chart.
 
+#### Message broker (RabbitMQ)
+
+The chart can deploy a single-node RabbitMQ broker and connect every Bitwarden component to it. It is off by default. Today the server uses the broker to carry organization events: with it on, the services publish events to the broker, and the `events` service writes them to the database (the Admin Console event log) and hands them to any configured event integrations.
+
+To enable, set the following in `values.yaml`:
+
+```yaml
+rabbitmq:
+  enabled: true
+```
+
+This deploys a RabbitMQ StatefulSet (the plain `rabbitmq` Alpine image, with no management UI) and a 1Gi data volume, and adds the `globalSettings__eventLogging__rabbitMq__*` connection settings to every component. Each component waits in an init container until the broker accepts connections, so the services start correctly when the broker is slow to start.
+
+__Credentials:__ by default the chart generates a Secret named `<release>-self-host-rabbitmq-credentials`, with the username `bitwarden` and a random password, and keeps it across upgrades. To supply your own, create a Secret with `username` and `password` keys and set `rabbitmq.credentials.existingSecret` (and `usernameKey` / `passwordKey` if your keys are named differently):
+
+```shell
+kubectl create secret generic rabbitmq-credentials -n bitwarden \
+    --from-literal=username="bitwarden" \
+    --from-literal=password="<password>"
+```
+
+The broker applies these credentials only on first start, when its data volume is empty. To change the password later, update the Secret and run `rabbitmqctl change_password <username> <new password>` in the broker pod, then restart the Bitwarden components.
+
+__Limitations:__
+
+- The broker is reachable only inside the cluster (a `ClusterIP` Service on port 5672), and AMQP traffic between the services and the broker is not encrypted. The server does not yet support TLS or a non-default port for RabbitMQ.
+- Events are only recorded for organizations created from a Teams or Enterprise license.
+- Event integrations can only deliver to destinations on public addresses. The server refuses private-network destinations.
+- Without the Redis distributed cache (see above), changes to an organization's event integrations may not reach the `events` service until it restarts.
+- The server logs a warning that the integration dead-letter queue has no retention configured. Set a retention policy on the broker if you use event integrations.
+
+The chart deploys one broker; pointing the services at an external RabbitMQ is not supported.
+
 #### Custom Encryption Keys and Certificate
 
 By default, the chart generates encryption keys and an identity certificate. You may also provide your own if desired.
