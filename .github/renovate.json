@@ -7,14 +7,32 @@
     ":rebaseStalePrs",
     "schedule:weekends"
   ],
+  "description": "ignorePaths is config:recommended's list minus examples and tests, which hold copies of image tags Renovate needs to update.",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
+  ],
   "enabledManagers": [
     "github-actions",
     "helm-requirements",
     "helm-values",
     "helmv3",
     "dockerfile",
+    "kubernetes",
     "custom.regex"
   ],
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^examples/.+\\.ya?ml$/",
+      "/^scripts/.+\\.ya?ml$/"
+    ]
+  },
   "packageRules": [
     {
       "groupName": "gh minor",
@@ -25,6 +43,24 @@
         "minor",
         "patch"
       ]
+    },
+    {
+      "description": "MSSQL tags look like 2025-CU5-ubuntu-24.04 or 2025-CU6-GDR1-ubuntu-24.04. Keep every copy of the tag in one PR.",
+      "matchPackageNames": [
+        "mcr.microsoft.com/mssql/server"
+      ],
+      "versioning": "regex:^(?<major>\\d{4})-CU(?<minor>\\d+)(?:-GDR(?<patch>\\d+))?-(?<compatibility>ubuntu-\\d+\\.\\d+)$",
+      "groupName": "mssql server"
+    },
+    {
+      "description": "Test database for scripts/setup.sh. Group its updates to limit PR noise.",
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "groupName": "postgres test database"
     }
   ],
   "customManagers": [
@@ -38,6 +74,20 @@
       ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "dadav/helm-schema"
+    },
+    {
+      "customType": "regex",
+      "description": "Copies of the MSSQL tag in the generated schema and the unit tests, which CI checks against values.yaml",
+      "managerFilePatterns": [
+        "/^charts/self-host/values\\.schema\\.json$/",
+        "/^charts/self-host/tests/component_image_test\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\"default\": \"(?<currentValue>\\d{4}-CU\\d+(?:-GDR\\d+)?-ubuntu-\\d+\\.\\d+)\"",
+        "mcr\\.microsoft\\.com/mssql/server:(?<currentValue>\\d{4}-CU\\d+(?:-GDR\\d+)?-ubuntu-\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "mcr.microsoft.com/mssql/server"
     }
   ]
 }
