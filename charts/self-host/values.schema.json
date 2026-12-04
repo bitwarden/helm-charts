@@ -3927,20 +3927,22 @@
           "type": "object"
         },
         "credentials": {
+          "description": "The broker credentials are not generated; supply them in a Secret, like SA_PASSWORD.",
           "properties": {
-            "existingSecret": {
-              "default": "",
-              "description": "Name of an existing Secret with the broker credentials.  Generated when empty.",
-              "title": "existingSecret",
-              "type": "string"
-            },
             "passwordKey": {
-              "default": "password",
+              "default": "RABBITMQ_PASSWORD",
               "title": "passwordKey",
               "type": "string"
             },
+            "secretName": {
+              "default": "",
+              "description": "Name of the Secret holding the credentials.  Defaults to secrets.secretName when empty.",
+              "title": "secretName",
+              "type": "string"
+            },
             "usernameKey": {
-              "default": "username",
+              "default": "RABBITMQ_USERNAME",
+              "description": "Keys inside the Secret.  Override only if your Secret uses different key names.",
               "title": "usernameKey",
               "type": "string"
             }
@@ -3951,7 +3953,7 @@
         },
         "enabled": {
           "default": false,
-          "description": "Deploy RabbitMQ and connect every Bitwarden component to it?",
+          "description": "Deploy RabbitMQ and connect the services that write or process organization events to it?\nRequires the RABBITMQ_USERNAME and RABBITMQ_PASSWORD keys in secrets.secretName (see the chart README).",
           "title": "enabled",
           "type": "boolean"
         },

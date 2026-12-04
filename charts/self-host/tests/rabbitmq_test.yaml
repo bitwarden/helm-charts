@@ -2,7 +2,6 @@ suite: Bundled RabbitMQ broker and component wiring
 templates:
   - templates/helpers.tpl
   - templates/rabbitmq.yaml
-  - templates/rabbitmq-secret.yaml
   - templates/volumes.yaml
   - templates/admin.yaml
   - templates/api.yaml
@@ -16,14 +15,9 @@ templates:
   - templates/web.yaml
 tests:
   # --- Off by default ---------------------------------------------------------
+
   - it: should not render the broker when disabled (default)
     template: templates/rabbitmq.yaml
-    asserts:
-      - hasDocuments:
-          count: 0
-
-  - it: should not render the credentials secret when disabled (default)
-    template: templates/rabbitmq-secret.yaml
     asserts:
       - hasDocuments:
           count: 0
@@ -50,6 +44,7 @@ tests:
           path: spec.template.spec.initContainers
 
   # --- Broker -----------------------------------------------------------------
+
   - it: should deploy a single-node StatefulSet on the slim image, AMQP only
     template: templates/rabbitmq.yaml
     set:
@@ -94,7 +89,7 @@ tests:
               port: 5672
               targetPort: amqp
 
-  - it: should read broker credentials from the generated secret
+  - it: should read broker credentials from secrets.secretName by default
     template: templates/rabbitmq.yaml
     set:
       rabbitmq.enabled: true
@@ -108,8 +103,8 @@ tests:
             name: RABBITMQ_DEFAULT_PASS
             valueFrom:
               secretKeyRef:
-                name: RELEASE-NAME-self-host-rabbitmq-credentials
-                key: "password"
+                name: custom-secret
+                key: "RABBITMQ_PASSWORD"
 
   - it: should use an existing claim instead of creating a PVC
     template: templates/rabbitmq.yaml
@@ -140,36 +135,57 @@ tests:
           value: 1Gi
 
   # --- Credentials ------------------------------------------------------------
-  - it: should generate a credentials secret when no existing secret is given
-    template: templates/rabbitmq-secret.yaml
+
+  - it: should default component credentials to secrets.secretName and its RABBITMQ_* keys
+    template: templates/api.yaml
     set:
       rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
     asserts:
-      - hasDocuments:
-          count: 1
-      - equal:
-          path: metadata.name
-          value: RELEASE-NAME-self-host-rabbitmq-credentials
-      - equal:
-          path: data.username
-          value: Yml0d2FyZGVu
-      - exists:
-          path: data.password
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__username
+            valueFrom:
+              secretKeyRef:
+                name: custom-secret
+                key: "RABBITMQ_USERNAME"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__password
+            valueFrom:
+              secretKeyRef:
+                name: custom-secret
+                key: "RABBITMQ_PASSWORD"
 
-  - it: should not generate a secret when an existing secret is given
-    template: templates/rabbitmq-secret.yaml
+  - it: should point the broker at an override secret and its keys
+    template: templates/rabbitmq.yaml
     set:
       rabbitmq.enabled: true
-      rabbitmq.credentials.existingSecret: my-rabbit-creds
+      rabbitmq.credentials.secretName: my-rabbit-creds
+      rabbitmq.credentials.usernameKey: user
+      rabbitmq.credentials.passwordKey: pass
+    documentSelector:
+      path: kind
+      value: StatefulSet
     asserts:
-      - hasDocuments:
-          count: 0
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RABBITMQ_DEFAULT_USER
+            valueFrom:
+              secretKeyRef:
+                name: my-rabbit-creds
+                key: "user"
 
-  - it: should point components and the broker at an existing secret and its keys
+  - it: should point components at an override secret and its keys
     template: templates/events.yaml
     set:
       rabbitmq.enabled: true
-      rabbitmq.credentials.existingSecret: my-rabbit-creds
+      rabbitmq.credentials.secretName: my-rabbit-creds
       rabbitmq.credentials.usernameKey: user
       rabbitmq.credentials.passwordKey: pass
     documentSelector:
@@ -185,7 +201,8 @@ tests:
                 name: my-rabbit-creds
                 key: "pass"
 
-  # --- Every component is connected ------------------------------------------
+  # --- Event services are connected ------------------------------------------
+
   - it: should connect admin to the broker and wait for it
     template: templates/admin.yaml
     set:
@@ -240,33 +257,6 @@ tests:
           path: spec.template.spec.initContainers[-1].name
           value: wait-for-rabbitmq
 
-  - it: should connect attachments to the broker and wait for it
-    template: templates/attachments.yaml
-    set:
-      rabbitmq.enabled: true
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__hostName
-            value: "RELEASE-NAME-self-host-rabbitmq"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__eventExchangeName
-            value: "bitwarden-events"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
-            value: "bitwarden-integrations"
-      - equal:
-          path: spec.template.spec.initContainers[-1].name
-          value: wait-for-rabbitmq
-
   - it: should connect events to the broker and wait for it
     template: templates/events.yaml
     set:
@@ -294,62 +284,8 @@ tests:
           path: spec.template.spec.initContainers[-1].name
           value: wait-for-rabbitmq
 
-  - it: should connect icons to the broker and wait for it
-    template: templates/icons.yaml
-    set:
-      rabbitmq.enabled: true
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__hostName
-            value: "RELEASE-NAME-self-host-rabbitmq"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__eventExchangeName
-            value: "bitwarden-events"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
-            value: "bitwarden-integrations"
-      - equal:
-          path: spec.template.spec.initContainers[-1].name
-          value: wait-for-rabbitmq
-
   - it: should connect identity to the broker and wait for it
     template: templates/identity.yaml
-    set:
-      rabbitmq.enabled: true
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__hostName
-            value: "RELEASE-NAME-self-host-rabbitmq"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__eventExchangeName
-            value: "bitwarden-events"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
-            value: "bitwarden-integrations"
-      - equal:
-          path: spec.template.spec.initContainers[-1].name
-          value: wait-for-rabbitmq
-
-  - it: should connect notifications to the broker and wait for it
-    template: templates/notifications.yaml
     set:
       rabbitmq.enabled: true
     documentSelector:
@@ -430,33 +366,6 @@ tests:
           path: spec.template.spec.initContainers[-1].name
           value: wait-for-rabbitmq
 
-  - it: should connect web to the broker and wait for it
-    template: templates/web.yaml
-    set:
-      rabbitmq.enabled: true
-    documentSelector:
-      path: kind
-      value: Deployment
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__hostName
-            value: "RELEASE-NAME-self-host-rabbitmq"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__eventExchangeName
-            value: "bitwarden-events"
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
-            value: "bitwarden-integrations"
-      - equal:
-          path: spec.template.spec.initContainers[-1].name
-          value: wait-for-rabbitmq
-
   - it: should keep the log-directory init container alongside the wait container
     template: templates/api.yaml
     set:
@@ -489,3 +398,80 @@ tests:
           value:
             name: globalSettings__eventLogging__rabbitMq__hostName
             value: other-host
+
+  # --- Components that do not handle events are not connected ---------------
+  - it: should leave attachments unchanged (it does not handle events)
+    template: templates/attachments.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__hostName
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers
+          content:
+            name: wait-for-rabbitmq
+          any: true
+
+  - it: should leave icons unchanged (it does not handle events)
+    template: templates/icons.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__hostName
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers
+          content:
+            name: wait-for-rabbitmq
+          any: true
+
+  - it: should leave notifications unchanged (it does not handle events)
+    template: templates/notifications.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__hostName
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers
+          content:
+            name: wait-for-rabbitmq
+          any: true
+
+  - it: should leave web unchanged (it does not handle events)
+    template: templates/web.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__hostName
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers
+          content:
+            name: wait-for-rabbitmq
+          any: true

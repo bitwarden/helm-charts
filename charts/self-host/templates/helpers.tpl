@@ -327,10 +327,11 @@ Name of the RabbitMQ data PVC
 {{- end -}}
 
 {{/*
-Name of the RabbitMQ credentials secret (generated or provided by the user)
+Name of the secret holding the RabbitMQ credentials (supplied by the user, like SA_PASSWORD).
+Defaults to secrets.secretName.
 */}}
 {{- define "bitwarden.rabbitmqSecretName" -}}
-{{- default (printf "%s-credentials" (include "bitwarden.rabbitmq" .)) .Values.rabbitmq.credentials.existingSecret -}}
+{{- default .Values.secrets.secretName .Values.rabbitmq.credentials.secretName -}}
 {{- end -}}
 
 {{/*

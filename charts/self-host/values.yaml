@@ -1144,7 +1144,8 @@ database:
 # Configure the bundled RabbitMQ message broker.  See the chart README for details.
 #
 rabbitmq:
-  # Deploy RabbitMQ and connect every Bitwarden component to it?
+  # Deploy RabbitMQ and connect the services that write or process organization events to it?
+  # Requires the RABBITMQ_USERNAME and RABBITMQ_PASSWORD keys in secrets.secretName (see the chart README).
   enabled: false
   labels: {}
   annotations: {}
@@ -1153,11 +1154,13 @@ rabbitmq:
   image:
     repository: rabbitmq
     tag: 4.2.9-alpine
+  # The broker credentials are not generated; supply them in a Secret, like SA_PASSWORD.
   credentials:
-    # Name of an existing Secret with the broker credentials.  Generated when empty.
-    existingSecret: ""
-    usernameKey: username
-    passwordKey: password
+    # Name of the Secret holding the credentials.  Defaults to secrets.secretName when empty.
+    secretName: ""
+    # Keys inside the Secret.  Override only if your Secret uses different key names.
+    usernameKey: RABBITMQ_USERNAME
+    passwordKey: RABBITMQ_PASSWORD
   # The container is limited to the resources below.  Adjust for your environment.
   resources:
     requests:

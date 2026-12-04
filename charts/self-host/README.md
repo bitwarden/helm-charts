@@ -105,6 +105,7 @@ Create a secret to set the following values.
 - globalSettings__sqlServer__connectionString (if using your own SQL server)
 - globalSettings__postgreSql__connectionString (if using PostgreSQL database)
 - globalSettings__distributedCache__redis__connectionString (if `general.distributedCache.redis.enabled` is true; required when running multiple replicas of the backend services)
+- RABBITMQ_USERNAME and RABBITMQ_PASSWORD (if `rabbitmq.enabled` is true)
 
 Here we document the process of creating the secret using the command line. However, you can also use a CSI secret provider class, which we document an example of under "Installing the Azure Key Vault CSI Driver" later in this README.
 
@@ -213,24 +214,25 @@ The chart will fail render with a clear error if any of these is set above `1` w
 
 #### Message broker (RabbitMQ)
 
-The chart can deploy a single-node RabbitMQ broker and connect every Bitwarden component to it. It is off by default. Today the server uses the broker to carry organization events: with it on, the services publish events to the broker, and the `events` service writes them to the database (the Admin Console event log) and hands them to any configured event integrations.
+The chart can deploy a single-node RabbitMQ broker and connect the Bitwarden services that handle organization events to it. It is off by default. Today the server uses the broker to carry organization events: with it on, the services publish events to the broker, and the `events` service writes them to the database (the Admin Console event log) and hands them to any configured event integrations.
 
-To enable, set the following in `values.yaml`:
+To enable, add the broker credentials to the secret named in `secrets.secretName`, in the same way as `SA_PASSWORD`, then set the following in `values.yaml`:
 
 ```yaml
 rabbitmq:
   enabled: true
 ```
 
-This deploys a RabbitMQ StatefulSet (the plain `rabbitmq` Alpine image, with no management UI) and a 1Gi data volume, and adds the `globalSettings__eventLogging__rabbitMq__*` connection settings to every component. Each component waits in an init container until the broker accepts connections, so the services start correctly when the broker is slow to start.
+This deploys a RabbitMQ StatefulSet (the plain `rabbitmq` Alpine image, with no management UI) and a 1Gi data volume. It adds the `globalSettings__eventLogging__rabbitMq__*` connection settings to the services that publish events (`admin`, `api`, `identity`, `scim`, `sso`) and to the `events` service that processes them. Each of these waits in an init container until the broker accepts connections, so the services start correctly when the broker is slow to start. The other components are unchanged.
 
-__Credentials:__ by default the chart generates a Secret named `<release>-self-host-rabbitmq-credentials`, with the username `bitwarden` and a random password, and keeps it across upgrades. To supply your own, create a Secret with `username` and `password` keys and set `rabbitmq.credentials.existingSecret` (and `usernameKey` / `passwordKey` if your keys are named differently):
+__Credentials:__ the chart does not generate the broker credentials. Add `RABBITMQ_USERNAME` and `RABBITMQ_PASSWORD` to your secret, either with `kubectl` (add these lines to the `kubectl create secret` command above) or through your CSI secret provider:
 
 ```shell
-kubectl create secret generic rabbitmq-credentials -n bitwarden \
-    --from-literal=username="bitwarden" \
-    --from-literal=password="<password>"
+    --from-literal=RABBITMQ_USERNAME="bitwarden" \
+    --from-literal=RABBITMQ_PASSWORD="REPLACE"
 ```
+
+To keep them in a different Secret, set `rabbitmq.credentials.secretName`. If your keys are named differently, also set `usernameKey` / `passwordKey`.
 
 The broker applies these credentials only on first start, when its data volume is empty. To change the password later, update the Secret and run `rabbitmqctl change_password <username> <new password>` in the broker pod, then restart the Bitwarden components.
 
