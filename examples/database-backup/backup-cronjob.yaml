@@ -31,7 +31,7 @@ spec:
             fsGroup: 10001
           containers:
             - name: backup-db
-              image: "mcr.microsoft.com/mssql/server:2025-CU5-ubuntu-24.04"
+              image: "mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04"
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
