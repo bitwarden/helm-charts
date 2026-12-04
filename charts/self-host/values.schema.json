@@ -2610,7 +2610,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "2025-CU5-ubuntu-24.04",
+              "default": "2025-CU11-ubuntu-24.04",
               "title": "tag",
               "type": "string"
             }
