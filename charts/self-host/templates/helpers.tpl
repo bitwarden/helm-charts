@@ -1,8 +1,8 @@
 {{- define "bitwarden.coreVersionDefault" -}}
-{{- "2026.11.0" -}}
+{{- "2026.11.3" -}}
 {{- end -}}
 {{- define "bitwarden.webVersionDefault" -}}
-{{- "2026.11.0" -}}
+{{- "2026.11.2" -}}
 {{- end -}}
 
 {{/*
