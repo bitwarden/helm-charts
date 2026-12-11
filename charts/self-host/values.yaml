@@ -1064,7 +1064,7 @@ database:
   # Image repository, tag, and pull policy
   image:
     repository: mcr.microsoft.com/mssql/server
-    tag: 2025-CU5-ubuntu-24.04
+    tag: 2025-CU11-GDR1-ubuntu-24.04
   # The container is limited to the resources below.  Adjust for your environment.
   resources:
     requests:
