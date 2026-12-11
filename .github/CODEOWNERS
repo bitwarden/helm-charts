@@ -12,10 +12,10 @@
 charts/self-host/templates/helpers.tpl
 
 # Docker-related files
-**/Dockerfile @bitwarden/team-appsec @bitwarden/dept-bre @bitwarden/dept-shot
-**/*.dockerignore @bitwarden/team-appsec @bitwarden/dept-bre @bitwarden/dept-shot
-**/entrypoint.sh @bitwarden/team-appsec @bitwarden/dept-bre @bitwarden/dept-shot
-**/docker-compose.yml @bitwarden/team-appsec @bitwarden/dept-bre @bitwarden/dept-shot
+**/Dockerfile @bitwarden/team-appsec @bitwarden/team-build-tooling @bitwarden/dept-shot
+**/*.dockerignore @bitwarden/team-appsec @bitwarden/team-build-tooling @bitwarden/dept-shot
+**/entrypoint.sh @bitwarden/team-appsec @bitwarden/team-build-tooling @bitwarden/dept-shot
+**/docker-compose.yml @bitwarden/team-appsec @bitwarden/team-build-tooling @bitwarden/dept-shot
 
 # Claude related files
 .claude/ @bitwarden/team-ai-sme
