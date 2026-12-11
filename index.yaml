@@ -3,6 +3,20 @@ entries:
   self-host:
   - apiVersion: v2
     appVersion: 2026.11.3
+    created: "2026-12-11T19:01:11.916289318Z"
+    description: A Helm chart for deploying a Bitwarden instance on Kubernetes
+    digest: babb73de1b0c7d041540a67ea3cca61acd843d8e74bb26ba7d72233a6e03b255
+    home: https://github.com/bitwarden/helm-charts/tree/main/charts/self-host
+    icon: https://raw.githubusercontent.com/bitwarden/brand/master/icons/icon-square.svg
+    maintainers:
+    - name: bitwarden
+    name: self-host
+    type: application
+    urls:
+    - https://github.com/bitwarden/helm-charts/releases/download/self-host-2.5.9/self-host-2.5.9.tgz
+    version: 2.5.9
+  - apiVersion: v2
+    appVersion: 2026.11.3
     created: "2026-12-10T17:53:30.937290626Z"
     description: A Helm chart for deploying a Bitwarden instance on Kubernetes
     digest: 772298254c7fc8e2095a23d6561209ec39cbeee78cbfe6694a1f5bb045cb49c1
@@ -1304,4 +1318,4 @@ entries:
     urls:
     - https://github.com/bitwarden/helm-charts/releases/download/sm-operator-0.1.0-Beta/sm-operator-0.1.0-Beta.tgz
     version: 0.1.0-Beta
-generated: "2026-12-10T17:53:31.147206248Z"
+generated: "2026-12-11T19:01:12.195498086Z"
