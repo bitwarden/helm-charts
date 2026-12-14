@@ -247,6 +247,8 @@ kubectl exec -n <namespace> <release>-self-host-rabbitmq-0 -- \
 
 When both are set, RabbitMQ uses the lower of the two, so a policy can shorten the retention but not lengthen it.
 
+__OpenShift:__ the broker runs as a fixed UID by default, which `restricted-v2` rejects. See [Exceptions](#exceptions) for the values to unset.
+
 __Limitations:__
 
 - The broker is reachable only inside the cluster (a `ClusterIP` Service on port 5672), and AMQP traffic between the services and the broker is not encrypted. The server does not yet support TLS or a non-default port for RabbitMQ.
@@ -1433,6 +1435,16 @@ If you choose to set `readOnlyRootFilesystem: true`, the .NET containers need a 
 #### Exceptions
 
 The bundled MSSQL image crashloops under a restricted context with `sqlservr: Operation not permitted`. For a fully rootless install, set `database.enabled: false` and bring your own database (see [Connect to an External MSSQL Database](https://bitwarden.com/help/external-db/)).
+
+The bundled RabbitMQ broker (`rabbitmq.enabled`) is the one component that ships a security context by default. It runs as UID and GID 999 with a matching `fsGroup`, drops all capabilities, and disables privilege escalation. On OpenShift, that fixed UID is rejected under `restricted-v2` (see above). Remove the three IDs so that OpenShift assigns them from the project's range, and keep the rest:
+
+```yaml
+rabbitmq:
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+```
 
 #### Custom SCC
 

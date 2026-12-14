@@ -120,10 +120,23 @@ spec:
           volumeMounts:
             - name: rabbitmq-data
               mountPath: /var/lib/rabbitmq
+            {{- if .Values.secrets.secretProviderClass }}
+            - name: secrets-store-inline
+              mountPath: "/mnt/secrets-store"
+              readOnly: true
+            {{- end }}
       volumes:
         - name: rabbitmq-data
           persistentVolumeClaim:
             claimName: {{ default (include "bitwarden.rabbitmqData" .) .Values.rabbitmq.volume.existingClaim }}
+        {{- if .Values.secrets.secretProviderClass }}
+        - name: secrets-store-inline
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ .Values.secrets.secretProviderClass }}
+        {{- end }}
 
 ---
 kind: Service

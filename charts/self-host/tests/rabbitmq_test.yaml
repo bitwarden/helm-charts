@@ -134,6 +134,50 @@ tests:
           path: spec.resources.requests.storage
           value: 1Gi
 
+  - it: should not mount the CSI secrets store on the broker when secretProviderClass is empty
+    template: templates/rabbitmq.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: secrets-store-inline
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: secrets-store-inline
+          any: true
+
+  - it: should mount the CSI secrets store on the broker when secretProviderClass is set
+    template: templates/rabbitmq.yaml
+    set:
+      rabbitmq.enabled: true
+      secrets.secretProviderClass: my-provider
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: secrets-store-inline
+            csi:
+              driver: secrets-store.csi.k8s.io
+              readOnly: true
+              volumeAttributes:
+                secretProviderClass: my-provider
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: secrets-store-inline
+            mountPath: /mnt/secrets-store
+            readOnly: true
+
   # --- Credentials ------------------------------------------------------------
 
   - it: should default component credentials to secrets.secretName and its RABBITMQ_* keys
