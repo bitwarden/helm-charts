@@ -1942,6 +1942,36 @@
               "title": "labels",
               "type": "object"
             },
+            "livenessProbe": {
+              "description": "Liveness probe configuration",
+              "properties": {
+                "httpGet": {
+                  "properties": {
+                    "path": {
+                      "default": "/alive",
+                      "title": "path",
+                      "type": "string"
+                    },
+                    "port": {
+                      "default": 5000,
+                      "title": "port",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "title": "httpGet",
+                  "type": "object"
+                },
+                "initialDelaySeconds": {
+                  "default": 180,
+                  "title": "initialDelaySeconds",
+                  "type": "integer"
+                }
+              },
+              "required": [],
+              "title": "livenessProbe",
+              "type": "object"
+            },
             "nodeSelector": {
               "description": "Optionally place deployment on specifc nodes",
               "required": [],
@@ -1971,6 +2001,46 @@
               "description": "Run the pod under a service account you create.  This is especially useful for OpenShift deployments",
               "title": "podServiceAccount",
               "type": "string"
+            },
+            "readinessProbe": {
+              "description": "Readiness probe configuration",
+              "properties": {
+                "failureThreshold": {
+                  "default": 3,
+                  "title": "failureThreshold",
+                  "type": "integer"
+                },
+                "httpGet": {
+                  "properties": {
+                    "path": {
+                      "default": "/alive",
+                      "title": "path",
+                      "type": "string"
+                    },
+                    "port": {
+                      "default": 5000,
+                      "title": "port",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [],
+                  "title": "httpGet",
+                  "type": "object"
+                },
+                "initialDelaySeconds": {
+                  "default": 5,
+                  "title": "initialDelaySeconds",
+                  "type": "integer"
+                },
+                "periodSeconds": {
+                  "default": 5,
+                  "title": "periodSeconds",
+                  "type": "integer"
+                }
+              },
+              "required": [],
+              "title": "readinessProbe",
+              "type": "object"
             },
             "replicas": {
               "default": 1,

@@ -713,6 +713,20 @@ component:
       limits:
         memory: "128Mi"
         cpu: "100m"
+    # Liveness probe configuration
+    livenessProbe:
+      httpGet:
+        path: /alive
+        port: 5000
+      initialDelaySeconds: 180
+    # Readiness probe configuration
+    readinessProbe:
+      httpGet:
+        path: /alive
+        port: 5000
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 3
     # Number of pod replicas. Setting above 1 requires general.distributedCache.redis.enabled=true
     # (chart will fail render otherwise). See README "Scaling backend services" for details.
     replicas: 1
