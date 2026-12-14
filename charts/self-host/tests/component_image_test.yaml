@@ -80,7 +80,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: "mcr.microsoft.com/mssql/server:2025-CU5-ubuntu-24.04"
+          value: "mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04"
         documentSelector:
           path: kind
           value: StatefulSet
