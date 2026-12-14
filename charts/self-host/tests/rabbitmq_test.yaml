@@ -178,6 +178,35 @@ tests:
             mountPath: /mnt/secrets-store
             readOnly: true
 
+  - it: should run the broker under the default service account when podServiceAccount is empty
+    template: templates/rabbitmq.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - notExists:
+          path: spec.template.spec.serviceAccountName
+      - notExists:
+          path: spec.template.spec.serviceAccount
+
+  - it: should run the broker under podServiceAccount when set
+    template: templates/rabbitmq.yaml
+    set:
+      rabbitmq.enabled: true
+      rabbitmq.podServiceAccount: bitwarden-sa
+    documentSelector:
+      path: kind
+      value: StatefulSet
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: bitwarden-sa
+      - equal:
+          path: spec.template.spec.serviceAccount
+          value: bitwarden-sa
+
   # --- Credentials ------------------------------------------------------------
 
   - it: should default component credentials to secrets.secretName and its RABBITMQ_* keys

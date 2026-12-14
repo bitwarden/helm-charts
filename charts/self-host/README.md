@@ -1468,6 +1468,7 @@ Then set the matching `podServiceAccount` key(s) to the name of that service acc
 - component.sso.podServiceAccount
 - component.web.podServiceAccount
 - database.podServiceAccount
+- rabbitmq.podServiceAccount (if `rabbitmq.enabled` is true)
 
 __*NOTE: You can create your own SCC to fine-tune the security of these pods. [Managing SCCs in OpenShift](https://cloud.redhat.com/blog/managing-sccs-in-openshift) describes the out-of-the-box SCCs and how to create your own if desired.*__
 
@@ -1893,6 +1894,7 @@ As the commented code above states, this only assigns the service account for th
 - component.sso.podServiceAccount
 - component.web.podServiceAccount
 - database.podServiceAccount
+- rabbitmq.podServiceAccount (if `rabbitmq.enabled` is true)
 
 See the example below:
 

@@ -1198,6 +1198,9 @@ rabbitmq:
     allowPrivilegeEscalation: false
     capabilities:
       drop: ["ALL"]
+  # Run the pod under a service account you create.  Needed when secrets.secretProviderClass uses
+  # per-pod identity (for example EKS IRSA or Azure workload identity), like the other components.
+  podServiceAccount: ""
 
 # You can specify raw Kubernetes manifests that will be applied before or after the base Helm install.
 # Please see the chart README in GitHub for more information and examples.

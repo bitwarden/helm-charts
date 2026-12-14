@@ -4034,6 +4034,12 @@
           "title": "podSecurityContext",
           "type": "object"
         },
+        "podServiceAccount": {
+          "default": "",
+          "description": "Run the pod under a service account you create.  Needed when secrets.secretProviderClass uses\nper-pod identity (for example EKS IRSA or Azure workload identity), like the other components.",
+          "title": "podServiceAccount",
+          "type": "string"
+        },
         "resources": {
           "description": "The container is limited to the resources below.  Adjust for your environment.",
           "properties": {

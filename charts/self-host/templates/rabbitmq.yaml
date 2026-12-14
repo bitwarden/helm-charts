@@ -70,6 +70,10 @@ spec:
       securityContext:
         {{- toYaml . | nindent 8 }}
     {{- end }}
+    {{- if .Values.rabbitmq.podServiceAccount }}
+      serviceAccount: {{ .Values.rabbitmq.podServiceAccount | quote }}
+      serviceAccountName: {{ .Values.rabbitmq.podServiceAccount | quote }}
+    {{- end }}
       enableServiceLinks: false
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: {{ .Values.rabbitmq.terminationGracePeriodSeconds }}
