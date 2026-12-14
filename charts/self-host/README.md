@@ -236,13 +236,23 @@ To keep them in a different Secret, set `rabbitmq.credentials.secretName`. If yo
 
 The broker applies these credentials only on first start, when its data volume is empty. To change the password later, update the Secret and run `rabbitmqctl change_password <username> <new password>` in the broker pod, then restart the Bitwarden components.
 
+__Dead-letter retention:__ when an event integration (for example, a SIEM) keeps failing, the server moves its messages to the `integration-dead-letter-queue` on the broker. Nothing redelivers them, and they include the integration's configuration, such as its token. The chart sets `rabbitmq.deadLetterTimeToLive` (default `7.00:00:00`, seven days) so they expire instead of filling the broker's volume. The value is a .NET `TimeSpan`, and the server caps it at about 24 days. Set it to `""` to keep them indefinitely, which is the server's default and makes the server log a warning.
+
+The retention is applied only when the queue is first created. Changing `rabbitmq.deadLetterTimeToLive` later has no effect on an existing queue (the server logs a warning and leaves the queue as it is). To change retention on an existing broker, set a RabbitMQ policy in the broker pod instead; for example, for three days:
+
+```shell
+kubectl exec -n <namespace> <release>-self-host-rabbitmq-0 -- \
+  rabbitmqctl set_policy dlq-ttl "^integration-dead-letter-queue$" '{"message-ttl":259200000}' --apply-to queues
+```
+
+When both are set, RabbitMQ uses the lower of the two, so a policy can shorten the retention but not lengthen it.
+
 __Limitations:__
 
 - The broker is reachable only inside the cluster (a `ClusterIP` Service on port 5672), and AMQP traffic between the services and the broker is not encrypted. The server does not yet support TLS or a non-default port for RabbitMQ.
 - Events are only recorded for organizations created from a Teams or Enterprise license.
 - Event integrations can only deliver to destinations on public addresses. The server refuses private-network destinations.
 - Without the Redis distributed cache (see above), changes to an organization's event integrations may not reach the `events` service until it restarts.
-- The server logs a warning that the integration dead-letter queue has no retention configured. Set a retention policy on the broker if you use event integrations.
 
 The chart deploys one broker; pointing the services at an external RabbitMQ is not supported.
 

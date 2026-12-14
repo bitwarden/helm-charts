@@ -399,6 +399,60 @@ tests:
             name: globalSettings__eventLogging__rabbitMq__hostName
             value: other-host
 
+  # --- Dead-letter retention --------------------------------------------------
+
+  - it: should set dead-letter retention to seven days by default
+    template: templates/events.yaml
+    set:
+      rabbitmq.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__deadLetterTimeToLive
+            value: "7.00:00:00"
+
+  - it: should pass an overridden dead-letter retention to every event service
+    templates:
+      - templates/admin.yaml
+      - templates/api.yaml
+      - templates/events.yaml
+      - templates/identity.yaml
+      - templates/scim.yaml
+      - templates/sso.yaml
+    set:
+      rabbitmq.enabled: true
+      rabbitmq.deadLetterTimeToLive: "1.00:00:00"
+      component.scim.enabled: true
+    documentSelector:
+      path: kind
+      value: Deployment
+      matchMany: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__deadLetterTimeToLive
+            value: "1.00:00:00"
+
+  - it: should omit dead-letter retention when set to empty (server default, no expiry)
+    template: templates/events.yaml
+    set:
+      rabbitmq.enabled: true
+      rabbitmq.deadLetterTimeToLive: ""
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: globalSettings__eventLogging__rabbitMq__deadLetterTimeToLive
+          any: true
+
   # --- Components that do not handle events are not connected ---------------
   - it: should leave attachments unchanged (it does not handle events)
     template: templates/attachments.yaml

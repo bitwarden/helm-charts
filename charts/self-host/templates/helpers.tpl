@@ -355,6 +355,10 @@ RabbitMQ connection settings for a component container
   value: "bitwarden-events"
 - name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
   value: "bitwarden-integrations"
+{{- with .Values.rabbitmq.deadLetterTimeToLive }}
+- name: globalSettings__eventLogging__rabbitMq__deadLetterTimeToLive
+  value: {{ . | quote }}
+{{- end }}
 {{- end }}
 {{- end -}}
 

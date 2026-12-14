@@ -3951,6 +3951,12 @@
           "title": "credentials",
           "type": "object"
         },
+        "deadLetterTimeToLive": {
+          "default": "7.00:00:00",
+          "description": "How long failed event-integration messages are kept in the dead-letter queue, as a .NET TimeSpan\n(days.hours:minutes:seconds).  Applied only when the queue is first created; see the chart README.\nSet to \"\" to keep them indefinitely (the server default).  The server caps it at about 24 days.",
+          "title": "deadLetterTimeToLive",
+          "type": "string"
+        },
         "enabled": {
           "default": false,
           "description": "Deploy RabbitMQ and connect the services that write or process organization events to it?\nRequires the RABBITMQ_USERNAME and RABBITMQ_PASSWORD keys in secrets.secretName (see the chart README).",

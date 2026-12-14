@@ -1161,6 +1161,10 @@ rabbitmq:
     # Keys inside the Secret.  Override only if your Secret uses different key names.
     usernameKey: RABBITMQ_USERNAME
     passwordKey: RABBITMQ_PASSWORD
+  # How long failed event-integration messages are kept in the dead-letter queue, as a .NET TimeSpan
+  # (days.hours:minutes:seconds).  Applied only when the queue is first created; see the chart README.
+  # Set to "" to keep them indefinitely (the server default).  The server caps it at about 24 days.
+  deadLetterTimeToLive: "7.00:00:00"
   # The container is limited to the resources below.  Adjust for your environment.
   resources:
     requests:
