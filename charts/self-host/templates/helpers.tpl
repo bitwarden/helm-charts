@@ -311,3 +311,74 @@ Name of the identity cert secret (for volume mount and password)
 {{ required "secrets.identityCertificate.secretName is required when generate is false. This secret should contain both identity.pfx and the certificate password." .Values.secrets.identityCertificate.secretName }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Name of RabbitMQ components
+*/}}
+{{- define "bitwarden.rabbitmq" -}}
+{{ template "bitwarden.fullname" . }}-rabbitmq
+{{- end -}}
+
+{{/*
+Name of the RabbitMQ data PVC
+*/}}
+{{- define "bitwarden.rabbitmqData" -}}
+{{ template "bitwarden.fullname" . }}-rabbitmqdata
+{{- end -}}
+
+{{/*
+Name of the secret holding the RabbitMQ credentials (supplied by the user, like SA_PASSWORD).
+Defaults to secrets.secretName.
+*/}}
+{{- define "bitwarden.rabbitmqSecretName" -}}
+{{- default .Values.secrets.secretName .Values.rabbitmq.credentials.secretName -}}
+{{- end -}}
+
+{{/*
+RabbitMQ connection settings for a component container
+*/}}
+{{- define "bitwarden.rabbitmqEnv" -}}
+{{- if .Values.rabbitmq.enabled }}
+- name: globalSettings__eventLogging__rabbitMq__hostName
+  value: {{ include "bitwarden.rabbitmq" . | quote }}
+- name: globalSettings__eventLogging__rabbitMq__username
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "bitwarden.rabbitmqSecretName" . }}
+      key: {{ .Values.rabbitmq.credentials.usernameKey | quote }}
+- name: globalSettings__eventLogging__rabbitMq__password
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "bitwarden.rabbitmqSecretName" . }}
+      key: {{ .Values.rabbitmq.credentials.passwordKey | quote }}
+- name: globalSettings__eventLogging__rabbitMq__eventExchangeName
+  value: "bitwarden-events"
+- name: globalSettings__eventLogging__rabbitMq__integrationExchangeName
+  value: "bitwarden-integrations"
+{{- with .Values.rabbitmq.deadLetterTimeToLive }}
+- name: globalSettings__eventLogging__rabbitMq__deadLetterTimeToLive
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+Init container that waits for RabbitMQ to accept connections
+
+Args (dict): root, securityContext
+*/}}
+{{- define "bitwarden.rabbitmqWaitInitContainer" -}}
+{{- if .root.Values.rabbitmq.enabled }}
+- name: wait-for-rabbitmq
+  image: "{{ .root.Values.supportComponents.kubectl.image.repository }}:{{ .root.Values.supportComponents.kubectl.image.tag }}"
+  command:
+    - "/bin/sh"
+    - "-c"
+  args:
+    - 'until nc -z -w 2 {{ include "bitwarden.rabbitmq" .root }} 5672; do echo "Waiting for RabbitMQ"; sleep 2; done'
+  {{- with .securityContext }}
+  securityContext:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- end -}}

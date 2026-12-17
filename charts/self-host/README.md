@@ -105,6 +105,7 @@ Create a secret to set the following values.
 - globalSettings__sqlServer__connectionString (if using your own SQL server)
 - globalSettings__postgreSql__connectionString (if using PostgreSQL database)
 - globalSettings__distributedCache__redis__connectionString (if `general.distributedCache.redis.enabled` is true; required when running multiple replicas of the backend services)
+- RABBITMQ_USERNAME and RABBITMQ_PASSWORD (if `rabbitmq.enabled` is true)
 
 Here we document the process of creating the secret using the command line. However, you can also use a CSI secret provider class, which we document an example of under "Installing the Azure Key Vault CSI Driver" later in this README.
 
@@ -210,6 +211,52 @@ component:
 The chart will fail render with a clear error if any of these is set above `1` while `general.distributedCache.redis.enabled` is `false`, since coordinated session, token, and rate-limit state would otherwise diverge across pods.
 
 `notifications` is not yet covered by this scaling support — its SignalR backplane requires a separate Redis env var that will be wired in a follow-up. Other components (`web`, `icons`, `attachments`, `mssql`) remain single-replica via this chart.
+
+#### Message broker (RabbitMQ)
+
+The chart can deploy a single-node RabbitMQ broker and connect the Bitwarden services that handle organization events to it. It is off by default. Today the server uses the broker to carry organization events: with it on, the services publish events to the broker, and the `events` service writes them to the database (the Admin Console event log) and hands them to any configured event integrations.
+
+To enable, add the broker credentials to the secret named in `secrets.secretName`, in the same way as `SA_PASSWORD`, then set the following in `values.yaml`:
+
+```yaml
+rabbitmq:
+  enabled: true
+```
+
+This deploys a RabbitMQ StatefulSet (the plain `rabbitmq` Alpine image, with no management UI) and a 1Gi data volume. It adds the `globalSettings__eventLogging__rabbitMq__*` connection settings to the services that publish events (`admin`, `api`, `identity`, `scim`, `sso`) and to the `events` service that processes them. Each of these waits in an init container until the broker accepts connections, so the services start correctly when the broker is slow to start. The other components are unchanged.
+
+__Credentials:__ the chart does not generate the broker credentials. Add `RABBITMQ_USERNAME` and `RABBITMQ_PASSWORD` to your secret, either with `kubectl` (add these lines to the `kubectl create secret` command above) or through your CSI secret provider:
+
+```shell
+    --from-literal=RABBITMQ_USERNAME="bitwarden" \
+    --from-literal=RABBITMQ_PASSWORD="REPLACE"
+```
+
+To keep them in a different Secret, set `rabbitmq.credentials.secretName`. If your keys are named differently, also set `usernameKey` / `passwordKey`.
+
+The broker applies these credentials only on first start, when its data volume is empty. To change the password later, update the Secret and run `rabbitmqctl change_password <username> <new password>` in the broker pod, then restart the Bitwarden components.
+
+__Dead-letter retention:__ when an event integration (for example, a SIEM) keeps failing, the server moves its messages to the `integration-dead-letter-queue` on the broker. Nothing redelivers them, and they include the integration's configuration, such as its token. The chart sets `rabbitmq.deadLetterTimeToLive` (default `7.00:00:00`, seven days) so they expire instead of filling the broker's volume. The value is a .NET `TimeSpan`, and the server caps it at about 24 days. Set it to `""` to keep them indefinitely, which is the server's default and makes the server log a warning.
+
+The retention is applied only when the queue is first created. Changing `rabbitmq.deadLetterTimeToLive` later has no effect on an existing queue (the server logs a warning and leaves the queue as it is). To change retention on an existing broker, set a RabbitMQ policy in the broker pod instead; for example, for three days:
+
+```shell
+kubectl exec -n <namespace> <release>-self-host-rabbitmq-0 -- \
+  rabbitmqctl set_policy dlq-ttl "^integration-dead-letter-queue$" '{"message-ttl":259200000}' --apply-to queues
+```
+
+When both are set, RabbitMQ uses the lower of the two, so a policy can shorten the retention but not lengthen it.
+
+__OpenShift:__ the broker runs as a fixed UID by default, which `restricted-v2` rejects. See [Exceptions](#exceptions) for the values to unset.
+
+__Limitations:__
+
+- The broker is reachable only inside the cluster (a `ClusterIP` Service on port 5672), and AMQP traffic between the services and the broker is not encrypted. The server does not yet support TLS or a non-default port for RabbitMQ.
+- Events are only recorded for organizations created from a Teams or Enterprise license.
+- Event integrations can only deliver to destinations on public addresses. The server refuses private-network destinations.
+- Without the Redis distributed cache (see above), changes to an organization's event integrations may not reach the `events` service until it restarts.
+
+The chart deploys one broker; pointing the services at an external RabbitMQ is not supported.
 
 #### Custom Encryption Keys and Certificate
 
@@ -1389,6 +1436,16 @@ If you choose to set `readOnlyRootFilesystem: true`, the .NET containers need a 
 
 The bundled MSSQL image crashloops under a restricted context with `sqlservr: Operation not permitted`. For a fully rootless install, set `database.enabled: false` and bring your own database (see [Connect to an External MSSQL Database](https://bitwarden.com/help/external-db/)).
 
+The bundled RabbitMQ broker (`rabbitmq.enabled`) is the one component that ships a security context by default. It runs as UID and GID 999 with a matching `fsGroup`, drops all capabilities, and disables privilege escalation. On OpenShift, that fixed UID is rejected under `restricted-v2` (see above). Remove the three IDs so that OpenShift assigns them from the project's range, and keep the rest:
+
+```yaml
+rabbitmq:
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+```
+
 #### Custom SCC
 
 For clusters that enforce their own SCC requirements, assign a dedicated service account to any component instead of relying on the default `restricted-v2` SCC:
@@ -1411,6 +1468,7 @@ Then set the matching `podServiceAccount` key(s) to the name of that service acc
 - component.sso.podServiceAccount
 - component.web.podServiceAccount
 - database.podServiceAccount
+- rabbitmq.podServiceAccount (if `rabbitmq.enabled` is true)
 
 __*NOTE: You can create your own SCC to fine-tune the security of these pods. [Managing SCCs in OpenShift](https://cloud.redhat.com/blog/managing-sccs-in-openshift) describes the out-of-the-box SCCs and how to create your own if desired.*__
 
@@ -1836,6 +1894,7 @@ As the commented code above states, this only assigns the service account for th
 - component.sso.podServiceAccount
 - component.web.podServiceAccount
 - database.podServiceAccount
+- rabbitmq.podServiceAccount (if `rabbitmq.enabled` is true)
 
 See the example below:
 

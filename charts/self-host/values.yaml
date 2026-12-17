@@ -1140,6 +1140,68 @@ database:
   # Extra volumes to add to the MSSQL pod
   extraVolumes: []
 
+#
+# Configure the bundled RabbitMQ message broker.  See the chart README for details.
+#
+rabbitmq:
+  # Deploy RabbitMQ and connect the services that write or process organization events to it?
+  # Requires the RABBITMQ_USERNAME and RABBITMQ_PASSWORD keys in secrets.secretName (see the chart README).
+  enabled: false
+  labels: {}
+  annotations: {}
+  podLabels: {}
+  podAnnotations: {}
+  image:
+    repository: rabbitmq
+    tag: 4.4.2-alpine
+  # The broker credentials are not generated; supply them in a Secret, like SA_PASSWORD.
+  credentials:
+    # Name of the Secret holding the credentials.  Defaults to secrets.secretName when empty.
+    secretName: ""
+    # Keys inside the Secret.  Override only if your Secret uses different key names.
+    usernameKey: RABBITMQ_USERNAME
+    passwordKey: RABBITMQ_PASSWORD
+  # How long failed event-integration messages are kept in the dead-letter queue, as a .NET TimeSpan
+  # (days.hours:minutes:seconds).  Applied only when the queue is first created; see the chart README.
+  # Set to "" to keep them indefinitely (the server default).  The server caps it at about 24 days.
+  deadLetterTimeToLive: "7.00:00:00"
+  # The container is limited to the resources below.  Adjust for your environment.
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "1Gi"
+  # Startup probe timing.  The startup budget is periodSeconds * failureThreshold.
+  startupProbe:
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 60
+  terminationGracePeriodSeconds: 60
+  volume:
+    # Use an existing PVC by specifying the name.
+    existingClaim: ""
+    accessMode: ReadWriteOnce
+    # Override the storageClass specified in sharedStorageClassName
+    storageClass: ""
+    size: 1Gi
+    labels: {}
+    annotations: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+  # Run the pod under a service account you create.  Needed when secrets.secretProviderClass uses
+  # per-pod identity (for example EKS IRSA or Azure workload identity), like the other components.
+  podServiceAccount: ""
+
 # You can specify raw Kubernetes manifests that will be applied before or after the base Helm install.
 # Please see the chart README in GitHub for more information and examples.
 rawManifests:

@@ -102,6 +102,12 @@ spec:
           - name: applogs
             mountPath: /logs
     {{- end }}
+    {{- if (and .Values.rabbitmq.enabled (not .Values.volume.logs.enabled)) }}
+      initContainers:
+    {{- end }}
+    {{- if .Values.rabbitmq.enabled }}
+    {{- include "bitwarden.rabbitmqWaitInitContainer" (dict "root" . "securityContext" .Values.component.events.securityContext) | nindent 6 }}
+    {{- end }}
       containers:
       - name: {{ template "bitwarden.events" . }}
         image: "{{ .Values.component.events.image.repository }}:{{ .Values.component.events.image.tag | default .Values.general.coreVersionOverride | default (include "bitwarden.coreVersionDefault" nil) }}"
@@ -122,6 +128,9 @@ spec:
         env:
           - name: ASPNETCORE_URLS
             value: http://+:5000
+        {{- if .Values.rabbitmq.enabled }}
+        {{- include "bitwarden.rabbitmqEnv" . | nindent 10 }}
+        {{- end }}
         {{- with .Values.component.events.extraEnv }}
 {{ toYaml . | indent 10 }}
         {{- end }}
