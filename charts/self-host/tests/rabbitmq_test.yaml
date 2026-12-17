@@ -58,7 +58,7 @@ tests:
           value: 1
       - equal:
           path: spec.template.spec.containers[0].image
-          value: rabbitmq:4.2.9-alpine
+          value: rabbitmq:4.4.2-alpine
       - equal:
           path: spec.template.spec.containers[0].ports
           value:

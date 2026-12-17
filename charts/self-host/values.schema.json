@@ -3971,7 +3971,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "4.2.9-alpine",
+              "default": "4.4.2-alpine",
               "title": "tag",
               "type": "string"
             }

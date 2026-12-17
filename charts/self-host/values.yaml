@@ -1153,7 +1153,7 @@ rabbitmq:
   podAnnotations: {}
   image:
     repository: rabbitmq
-    tag: 4.2.9-alpine
+    tag: 4.4.2-alpine
   # The broker credentials are not generated; supply them in a Secret, like SA_PASSWORD.
   credentials:
     # Name of the Secret holding the credentials.  Defaults to secrets.secretName when empty.
